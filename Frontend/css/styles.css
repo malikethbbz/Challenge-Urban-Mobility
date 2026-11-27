@@ -9,9 +9,24 @@ body {
 
 /* The canvas takes the whole window */
 canvas {
+/* city picture behind the 3D scene */
+#background {
+    position: fixed;
+    /* A bit bigger than the window, so the blurred borders stay hidden */
+    inset: -20px;
+    background-image: url('/city_background.jpg');
+    background-size: auto 100%;
+    background-repeat: repeat-x;
+    filter: blur(4px) brightness(0.85);
+}
+
+/* canvas takes the whole window, on top of the background */
+canvas {
+    position: relative;
     display: block;
     width: 100vw;
     height: 100vh;
+}
 }
 
 /* Small see-through bar on top of the canvas */

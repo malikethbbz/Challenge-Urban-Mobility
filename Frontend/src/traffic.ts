@@ -30,6 +30,8 @@ import { agents, obstacles, initAgentsModel,
 // Define the shader code, using GLSL 3.00
 import vsBasicGLSL from '../assets/shaders/vs_basic.glsl?raw';
 import fsBasicGLSL from '../assets/shaders/fs_basic.glsl?raw';
+// Width divided by height of public/city_background.jpg (2960 x 720)
+const BACKGROUND_RATIO = 2960 / 720;
 
 class APIConnectionScene extends Scene {
 
@@ -47,7 +49,6 @@ class APIConnectionScene extends Scene {
     // Duration of the animation in milliseconds
     camera: Camera3D;
     object: Object3DProgram;
-    grass: Object3DProgram;
     asphalt: Object3DProgram;
     elapsed: number = 0;
 
@@ -71,10 +72,6 @@ class APIConnectionScene extends Scene {
 
         // Create a base cube object to be replicated in the scene
         this.object = this.addObject('cube', 'basic', cubeFaceColors(0.5), randomColor());
-        // test grass floor around the city
-        this.grass = this.duplicateObject('grass', 'cube', [0.35, 0.6, 0.3, 1]);
-        this.grass.setPosition(5.5, 0.4, 5.5);
-        this.grass.transforms.s = {x: 80, y: 0.1, z: 80};
 
         // drk floor under the city, so the streets look like asphalt
         this.asphalt = this.duplicateObject('asphalt', 'cube', [0.25, 0.25, 0.27, 1]);
@@ -132,8 +129,8 @@ class APIConnectionScene extends Scene {
         twgl.resizeCanvasToDisplaySize(gl.canvas as HTMLCanvasElement);
         gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
 
-        // Clear the canvas with a sky blue color
-        gl.clearColor(0.6, 0.8, 0.95, 1);
+        // Clear the canvas to transparent, so the background picture shows
+        gl.clearColor(0, 0, 0, 0);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
         // Tell webgl to cull faces
@@ -154,9 +151,27 @@ class APIConnectionScene extends Scene {
         this.camera.checkKeys();
         const viewProjectionMatrix = this.camera.setupViewProjection(gl);
 
-        this.prepareObject(this.grass, viewProjectionMatrix);
+        // Turn the background picture together with the camera
+        this.updateBackground();
+
         this.prepareObject(this.asphalt, viewProjectionMatrix);
         
+    /*
+     * Moves the background picture sideways when the camera turns.
+     * One full turn of the camera moves the picture by its full width,
+     * so it looks like the picture wraps around the city.
+     */
+    updateBackground(): void {
+        const background = document.getElementById('background');
+        if (!background) {
+            return;
+        }
+        // Width of the picture on screen (its height is the window height)
+        const pictureWidth = background.clientHeight * BACKGROUND_RATIO;
+        const offset = (this.camera.azimuth / (2 * Math.PI)) * pictureWidth;
+        background.style.backgroundPositionX = `${offset}px`;
+    }
+
         this.renderObstacles(viewProjectionMatrix, deltaTime);
         this.renderAgents(viewProjectionMatrix, deltaTime);
 
