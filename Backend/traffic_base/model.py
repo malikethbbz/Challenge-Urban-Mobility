@@ -22,6 +22,7 @@ class CityModel(Model):
 
         self.num_agents = N
         self.traffic_lights = []
+        self.destinations = []
 
         # Load the map file. The map file is a text file where each character represents an agent.
         with open("city_files/intersection_city.txt") as baseFile:
@@ -56,6 +57,7 @@ class CityModel(Model):
 
                     elif col == "D":
                         agent = Destination(self, cell)
+                        self.destinations.append(cell)
 
         # The map has no arrow under a traffic light, so each light gets a Road
         # with the same direction as the road that leads into it
@@ -92,7 +94,9 @@ class CityModel(Model):
         for point in self.spawn_points:
             cell = self.grid[point]
             if not any(isinstance(agent, Car) for agent in cell.agents):
-                Car(self, cell)
+                # Each new car goes to a random destination
+                destination = self.random.choice(self.destinations)
+                Car(self, cell, destination)
                 added += 1
         return added
 
