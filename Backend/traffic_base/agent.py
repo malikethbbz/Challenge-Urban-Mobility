@@ -34,6 +34,9 @@ class Car(CellAgent):
         self.destination = destination
         # Cells the car still has to go through, in order
         self.path = self.find_path()
+        # Direction the car is facing ("Up", "Down", "Left" or "Right"), used to turn its 3D model
+        road = self.get_road(cell)
+        self.heading = road.direction if road is not None else "Right"
 
     def get_road(self, cell):
         """Returns the Road agent in a cell, or None if there is no road."""
@@ -56,6 +59,15 @@ class Car(CellAgent):
                 return True
         return False
 
+    def move_direction(self, from_cell, to_cell):
+        """Returns the direction ("Up", "Down", "Left", "Right") from a cell to the cell next to it."""
+        x1, y1 = from_cell.coordinate
+        x2, y2 = to_cell.coordinate
+        for direction, (dx, dy) in DIRECTIONS.items():
+            if (x1 + dx, y1 + dy) == (x2, y2):
+                return direction
+        return None
+
     def can_move(self, from_cell, to_cell):
         """
         Checks if a car is allowed to go from one cell to the one next to it.
@@ -73,12 +85,7 @@ class Car(CellAgent):
             return False
 
         # Direction of this move
-        x1, y1 = from_cell.coordinate
-        x2, y2 = to_cell.coordinate
-        move = None
-        for direction, (dx, dy) in DIRECTIONS.items():
-            if (x1 + dx, y1 + dy) == (x2, y2):
-                move = direction
+        move = self.move_direction(from_cell, to_cell)
         if move is None:
             return False
 
@@ -140,6 +147,7 @@ class Car(CellAgent):
         if self.has_car(next_cell):
             return
 
+        self.heading = self.move_direction(self.cell, next_cell)
         self.cell = next_cell
         self.path.pop(0)
 

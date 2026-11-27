@@ -77,10 +77,13 @@ def getAgents():
                 {
                     "id": str(a.unique_id),
                     "x": coordinate[0],
-                    "y": 0.8,
+                    # The 3D models have their origin at the bottom, so they sit on the road (0.5)
+                    "y": 0.5,
                     "z": coordinate[1],
                     # Number of the destination, so the car can use its color
                     "destination": cityModel.destinations.index(a.destination),
+                    # Direction the car is facing, to turn its model
+                    "heading": a.heading,
                 }
                 for (coordinate, a) in agents
             ]
