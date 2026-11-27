@@ -47,6 +47,8 @@ class APIConnectionScene extends Scene {
     // Duration of the animation in milliseconds
     camera: Camera3D;
     object: Object3DProgram;
+    grass: Object3DProgram;
+    asphalt: Object3DProgram;
     elapsed: number = 0;
 
     constructor(gl: WebGL2RenderingContext) {
@@ -61,7 +63,7 @@ class APIConnectionScene extends Scene {
             4,              // Azimut
             0.8,              // Elevation
             [0, 0, 10],
-            [6, 0, 6]);
+            [5.5, 0, 5.5]);
         // Place the camera in a different position, where it can view the scene
         //this.camera.panOffset = [0, 8, 0];
         // Make the camera respond to keyboard events
@@ -69,6 +71,15 @@ class APIConnectionScene extends Scene {
 
         // Create a base cube object to be replicated in the scene
         this.object = this.addObject('cube', 'basic', cubeFaceColors(0.5), randomColor());
+        // test grass floor around the city
+        this.grass = this.duplicateObject('grass', 'cube', [0.35, 0.6, 0.3, 1]);
+        this.grass.setPosition(5.5, 0.4, 5.5);
+        this.grass.transforms.s = {x: 80, y: 0.1, z: 80};
+
+        // drk floor under the city, so the streets look like asphalt
+        this.asphalt = this.duplicateObject('asphalt', 'cube', [0.25, 0.25, 0.27, 1]);
+        this.asphalt.setPosition(5.5, 0.45, 5.5);
+        this.asphalt.transforms.s = {x: 12, y: 0.1, z: 12};
     }
 
     prepareObject(object: Object3DProgram, viewProjectionMatrix: Mat4): void {
@@ -117,8 +128,12 @@ class APIConnectionScene extends Scene {
     async render(deltaTime: number): Promise<number> {
         const { gl } = this;
 
-        // Clear the canvas
-        gl.clearColor(0, 0, 0, 1);
+        // Keep the canvas the same size as the window
+        twgl.resizeCanvasToDisplaySize(gl.canvas as HTMLCanvasElement);
+        gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
+
+        // Clear the canvas with a sky blue color
+        gl.clearColor(0.6, 0.8, 0.95, 1);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
         // Tell webgl to cull faces
@@ -139,6 +154,9 @@ class APIConnectionScene extends Scene {
         this.camera.checkKeys();
         const viewProjectionMatrix = this.camera.setupViewProjection(gl);
 
+        this.prepareObject(this.grass, viewProjectionMatrix);
+        this.prepareObject(this.asphalt, viewProjectionMatrix);
+        
         this.renderObstacles(viewProjectionMatrix, deltaTime);
         this.renderAgents(viewProjectionMatrix, deltaTime);
 

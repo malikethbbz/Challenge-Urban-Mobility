@@ -78,6 +78,7 @@ export async function getAgents(
                 // Create new agents and add them to the agents array
                 for (const agent of result.positions) {
                     const newAgent = scene.duplicateObject(name + agent.id, name, randomColor());
+                    newAgent.transforms.s = {x: 0.6, y: 0.6, z: 0.6};
                     newAgent.id = agent.id;
                     newAgent.setPosition(agent.x, agent.y, agent.z);
                     // Store the initial position
@@ -101,6 +102,7 @@ export async function getAgents(
                         else {
                         // new car that was just spawned, create it
                         const newAgent = scene.duplicateObject(name + agent.id, name, randomColor());
+                        newAgent.transforms.s = {x: 0.6, y: 0.6, z: 0.6};
                         newAgent.id = agent.id;
                         newAgent.setPosition(agent.x, agent.y, agent.z);
                         newAgent['oldPosArray'] = newAgent.posArray;
@@ -139,7 +141,10 @@ export async function getObstacles(
             for (const obstacle of result.positions) {
                 const newObstacle = scene.duplicateObject(name + obstacle.id, name, [0.5, 0.5, 0.5, 1]);
                 newObstacle.id = obstacle.id;
-                newObstacle.setPosition(obstacle.x, obstacle.y, obstacle.z);
+                // so the buildings look separate
+                newObstacle.transforms.s = {x: 0.8, y: 1.5, z: 0.8};
+                // bottom stays on the floor
+                newObstacle.setPosition(obstacle.x, 1.25, obstacle.z);
                 obstacles.push(newObstacle);
             }
             // Log the obstacles array
