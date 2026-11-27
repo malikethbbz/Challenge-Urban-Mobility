@@ -22,6 +22,7 @@ import { randomColor } from '../libs/color.ts';
 import { Object3DProgram } from '../libs/object3d_multi_shader.ts';
 import { Camera3D } from '../libs/camera3d.ts';
 import { cubeFaceColors } from '../libs/shapes.ts';
+import { ObjLoader } from '../libs/obj_loader.ts';
 
 // Functions and arrays for the communication with the API
 import { agents, obstacles, trafficLights, getTrafficLights,
@@ -31,6 +32,14 @@ import { agents, obstacles, trafficLights, getTrafficLights,
 // Define the shader code, using GLSL 3.00
 import vsBasicGLSL from '../assets/shaders/vs_basic.glsl?raw';
 import fsBasicGLSL from '../assets/shaders/fs_basic.glsl?raw';
+import vsModelGLSL from '../assets/shaders/vs_model.glsl?raw';
+import fsModelGLSL from '../assets/shaders/fs_model.glsl?raw';
+
+// 3D models made in Blender (see assets/models/README.md)
+import voltaroObj from '../assets/models/cars/car_voltaro.obj?raw';
+import voltaroMtl from '../assets/models/cars/car_voltaro.mtl?raw';
+import wheelObj from '../assets/models/cars/wheel_standard.obj?raw';
+import wheelMtl from '../assets/models/cars/wheel_standard.mtl?raw';
 
 // Number of cells on each side of the city map (intersection_city.txt is 15 x 15)
 const CITY_SIZE = 15;
@@ -44,6 +53,14 @@ const BACKGROUND_HEIGHT = 1.6;
 // Vertical position of the picture (in %) when the camera looks from the side.
 // 50 = the middle of the picture (this one has no street level to line up).
 const BACKGROUND_SIDE_VIEW = 50;
+// Wheels of the Voltaro, from assets/models/cars/vehicles.json
+// (x = forward, y = up, z = sideways, relative to the car)
+const VOLTARO_WHEELS = [
+    [0.27, 0.085, 0.19], [0.27, 0.085, -0.19],
+    [-0.27, 0.085, 0.19], [-0.27, 0.085, -0.19],
+];
+const WHEEL_RADIUS = 0.085;
+
 // How much the camera turns for each pixel the mouse moves
 const MOUSE_SENSITIVITY = 0.25;
 
@@ -65,10 +82,15 @@ class APIConnectionScene extends Scene {
     object: Object3DProgram;
     asphalt: Object3DProgram;
     elapsed: number = 0;
+    // Milliseconds since the last car positions arrived (to slide the cars between cells)
+    sinceUpdate: number = 0;
+    // How much each car's wheels have turned (radians), by car id
+    wheelSpin = new Map<string, number>();
 
     constructor(gl: WebGL2RenderingContext) {
         super(gl, {
             basic: {vs: vsBasicGLSL, fs: fsBasicGLSL},
+            model: {vs: vsModelGLSL, fs: fsModelGLSL},
         });
 
         // Configure the camera for this scene
@@ -91,6 +113,32 @@ class APIConnectionScene extends Scene {
         this.asphalt = this.duplicateObject('asphalt', 'cube', [0.25, 0.25, 0.27, 1]);
         this.asphalt.setPosition(CITY_CENTER, 0.45, CITY_CENTER);
         this.asphalt.transforms.s = {x: CITY_SIZE, y: 0.1, z: CITY_SIZE};
+
+        // Models for the cars
+        this.loadModel('voltaro', voltaroObj, voltaroMtl);
+        this.loadModel('wheel', wheelObj, wheelMtl);
+    }
+
+    /*
+     * Reads an OBJ model (and its MTL colors) and adds it to the scene with the 'model' shader.
+     */
+    loadModel(name: string, objText: string, mtlText: string): void {
+        const loader = new ObjLoader();
+        loader.loadMtl(mtlText);
+        const arrays = loader.loadObj(objText);
+        this.addObject(name, 'model', arrays, [1, 1, 1, 1]);
+    }
+
+    /*
+     * Draws a model with a world matrix that is already built (used for the cars and wheels).
+     */
+    drawModel(name: string, world: Mat4, color: number[], viewProjectionMatrix: Mat4): void {
+        this.drawObject(name, {
+            u_world: world,
+            u_worldViewProjection: M4.multiply(viewProjectionMatrix, world),
+            u_worldInverseTransform: M4.transpose(M4.inverse(world)),
+            u_diffuseColor: color,
+        });
     }
 
     prepareObject(object: Object3DProgram, viewProjectionMatrix: Mat4): void {
@@ -170,14 +218,17 @@ class APIConnectionScene extends Scene {
 
         this.prepareObject(this.asphalt, viewProjectionMatrix);
         this.renderObstacles(viewProjectionMatrix, deltaTime);
-        this.renderAgents(viewProjectionMatrix, deltaTime);
+        this.renderCars(viewProjectionMatrix, deltaTime);
         this.renderTrafficLights(viewProjectionMatrix);
         this.renderDestinations(viewProjectionMatrix);
 
         // Update the scene after the elapsed duration
+        this.sinceUpdate += deltaTime;
         if (this.elapsed >= this.settings.updateDelay) {
             this.elapsed = 0;
             await update(this, 'cube');
+            // New positions arrived: the cars start sliding from their old cell
+            this.sinceUpdate = 0;
         } else {
             this.elapsed += deltaTime;
         }
@@ -263,6 +314,46 @@ class APIConnectionScene extends Scene {
     renderTrafficLights(viewProjectionMatrix: Mat4): void {
         for (const object of trafficLights) {
             this.prepareObject(object, viewProjectionMatrix);
+        }
+    }
+
+    /*
+     * Draws every car with the Voltaro model and its 4 wheels.
+     * Each car slides from its old cell to its new one during updateDelay,
+     * and its wheels turn according to the distance it travels.
+     */
+    renderCars(viewProjectionMatrix: Mat4, deltaTime: number): void {
+        const delay = Math.max(this.settings.updateDelay, 1);
+        // How far along the move we are: 0 = old cell, 1 = new cell
+        const t = Math.min(this.sinceUpdate / delay, 1);
+
+        for (const car of agents) {
+            // (object3d_multi_shader.ts declares oldPosArray with the V3 class type,
+            // but it holds a Vec3 like posArray)
+            const oldPos = car.oldPosArray as unknown as Vec3;
+            const newPos = car.posArray;
+            const position = V3.create(
+                oldPos[0] + (newPos[0] - oldPos[0]) * t,
+                oldPos[1] + (newPos[1] - oldPos[1]) * t,
+                oldPos[2] + (newPos[2] - oldPos[2]) * t);
+
+            // Turn the wheels while the car is moving: angle = distance / radius
+            const distance = V3.length(V3.subtract(newPos, oldPos));
+            let spin = this.wheelSpin.get(car.id) ?? 0;
+            if (t < 1 && distance > 0) {
+                spin -= (distance * deltaTime / delay) / WHEEL_RADIUS;
+            }
+            this.wheelSpin.set(car.id, spin);
+
+            // Car matrix: first turn it toward its heading, then move it to its position
+            const carWorld = M4.multiply(M4.translation(position), M4.rotationY(car.transforms.rr.y));
+            this.drawModel('voltaro', carWorld, car.color, viewProjectionMatrix);
+
+            // Wheel matrix = car matrix x wheel position x wheel spin (around its axle, Z)
+            for (const [x, y, z] of VOLTARO_WHEELS) {
+                const local = M4.multiply(M4.translation(V3.create(x, y, z)), M4.rotationZ(spin));
+                this.drawModel('wheel', M4.multiply(carWorld, local), car.color, viewProjectionMatrix);
+            }
         }
     }
 

@@ -37,6 +37,15 @@ const DESTINATION_COLORS: Color[] = [
 
 export const destinations: Object3DProgram[] = [];
 
+// Rotation around Y that turns a model facing +X toward each direction of the grid
+// (the grid's y is the world's z)
+const HEADING_ANGLES: Record<string, number> = {
+    Right: 0,
+    Up: -Math.PI / 2,
+    Left: Math.PI,
+    Down: Math.PI / 2,
+};
+
 function destinationColor(index: number): Color {
     return DESTINATION_COLORS[index % DESTINATION_COLORS.length];
 }
@@ -100,8 +109,8 @@ export async function getAgents(
                 // Create new agents and add them to the agents array
                 for (const agent of result.positions) {
                     const newAgent = scene.duplicateObject(name + agent.id, name, destinationColor(agent.destination));
-                    newAgent.transforms.s = {x: 0.6, y: 0.6, z: 0.6};
                     newAgent.id = agent.id;
+                    newAgent.transforms.rr.y = HEADING_ANGLES[agent.heading];
                     newAgent.setPosition(agent.x, agent.y, agent.z);
                     // Store the initial position
                     newAgent['oldPosArray'] = newAgent.posArray;
@@ -120,11 +129,12 @@ export async function getAgents(
                         // Update the agent's position
                         current_agent.oldPosArray = current_agent.posArray;
                         current_agent.setPosition(agent.x, agent.y, agent.z);
+                        current_agent.transforms.rr.y = HEADING_ANGLES[agent.heading];
                     } else {
                         // It's a new car that was just spawned, create it
                         const newAgent = scene.duplicateObject(name + agent.id, name, destinationColor(agent.destination));
-                        newAgent.transforms.s = {x: 0.6, y: 0.6, z: 0.6};
                         newAgent.id = agent.id;
+                        newAgent.transforms.rr.y = HEADING_ANGLES[agent.heading];
                         newAgent.setPosition(agent.x, agent.y, agent.z);
                         newAgent['oldPosArray'] = newAgent.posArray;
                         agents.push(newAgent);
