@@ -13,7 +13,8 @@ body {
     /* A bit bigger than the window, so the blurred borders stay hidden */
     inset: -20px;
     background-image: url('/city_background.jpg');
-    background-size: auto 100%;
+    /* Taller than the window, so it can move up and down with the camera */
+    background-size: auto 160%;
     background-repeat: repeat-x;
     filter: blur(4px) brightness(0.85);
 }
@@ -24,6 +25,7 @@ canvas {
     display: block;
     width: 100vw;
     height: 100vh;
+    cursor: grab;
 }
 
 /* Small see-through bar on top of the canvas */

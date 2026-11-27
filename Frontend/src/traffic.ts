@@ -33,6 +33,10 @@ import fsBasicGLSL from '../assets/shaders/fs_basic.glsl?raw';
 
 // Width divided by height of public/city_background.jpg (2960 x 720)
 const BACKGROUND_RATIO = 2960 / 720;
+// Height of the background compared to the window (same as background-size in the CSS)
+const BACKGROUND_HEIGHT = 1.6;
+// How much the camera turns for each pixel the mouse moves
+const MOUSE_SENSITIVITY = 0.25;
 
 class APIConnectionScene extends Scene {
 
@@ -68,6 +72,8 @@ class APIConnectionScene extends Scene {
             [5.5, 0, 5.5]); // Look at the center of the 12x12 city
         // Make the camera respond to keyboard events
         this.camera.setupControls();
+        // Also let the mouse move the camera
+        this.setupMouseControls(gl.canvas as HTMLCanvasElement);
 
         // Create a base cube object to be replicated in the scene
         this.object = this.addObject('cube', 'basic', cubeFaceColors(0.5), randomColor());
@@ -178,10 +184,47 @@ class APIConnectionScene extends Scene {
         if (!background) {
             return;
         }
-        // Width of the picture on screen (its height is the window height)
-        const pictureWidth = background.clientHeight * BACKGROUND_RATIO;
+        // Width of the picture on screen
+        const pictureWidth = background.clientHeight * BACKGROUND_HEIGHT * BACKGROUND_RATIO;
         const offset = (this.camera.azimuth / (2 * Math.PI)) * pictureWidth;
         background.style.backgroundPositionX = `${offset}px`;
+
+        // Looking from below shows the top of the picture (0%),
+        // looking from above shows the bottom of the picture (100%)
+        const tilt = this.camera.elevation / this.camera.maxElevation;  // -1 to 1
+        const percent = 50 + 50 * tilt;
+        background.style.backgroundPositionY = `${percent}%`;
+    }
+
+    /*
+     * Drag with the mouse to turn the camera around the city,
+     * and use the mouse wheel to zoom in and out.
+     */
+    setupMouseControls(canvas: HTMLCanvasElement): void {
+        let dragging = false;
+
+        canvas.addEventListener('mousedown', () => {
+            dragging = true;
+            canvas.style.cursor = 'grabbing';
+        });
+
+        window.addEventListener('mouseup', () => {
+            dragging = false;
+            canvas.style.cursor = 'grab';
+        });
+
+        window.addEventListener('mousemove', (event) => {
+            if (dragging) {
+                // Left/right turns around the city, up/down changes the height
+                this.camera.rotate(-event.movementX * MOUSE_SENSITIVITY,
+                                   event.movementY * MOUSE_SENSITIVITY);
+            }
+        });
+
+        canvas.addEventListener('wheel', (event) => {
+            event.preventDefault();
+            this.camera.zoom(Math.sign(event.deltaY));
+        }, { passive: false });
     }
 
     renderObstacles(
