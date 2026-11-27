@@ -16,7 +16,7 @@
 
 import * as twgl from 'twgl-base.js';
 import GUI from 'lil-gui';
-import { M4, V3, type Mat4, type Vec3 } from '../libs/3d-lib.ts';
+import { M4, V3, type Mat4, type Vec3 } from '../libs/3d-lib';
 import { Scene } from '../libs/scene_multi_shader.js';
 import { randomColor } from '../libs/color.ts';
 import { Object3DProgram } from '../libs/object3d_multi_shader.ts';
@@ -30,6 +30,7 @@ import { agents, obstacles, initAgentsModel,
 // Define the shader code, using GLSL 3.00
 import vsBasicGLSL from '../assets/shaders/vs_basic.glsl?raw';
 import fsBasicGLSL from '../assets/shaders/fs_basic.glsl?raw';
+
 // Width divided by height of public/city_background.jpg (2960 x 720)
 const BACKGROUND_RATIO = 2960 / 720;
 
@@ -64,16 +65,14 @@ class APIConnectionScene extends Scene {
             4,              // Azimut
             0.8,              // Elevation
             [0, 0, 10],
-            [5.5, 0, 5.5]);
-        // Place the camera in a different position, where it can view the scene
-        //this.camera.panOffset = [0, 8, 0];
+            [5.5, 0, 5.5]); // Look at the center of the 12x12 city
         // Make the camera respond to keyboard events
         this.camera.setupControls();
 
         // Create a base cube object to be replicated in the scene
         this.object = this.addObject('cube', 'basic', cubeFaceColors(0.5), randomColor());
 
-        // drk floor under the city, so the streets look like asphalt
+        // Dark floor under the city, so the streets look like asphalt
         this.asphalt = this.duplicateObject('asphalt', 'cube', [0.25, 0.25, 0.27, 1]);
         this.asphalt.setPosition(5.5, 0.45, 5.5);
         this.asphalt.transforms.s = {x: 12, y: 0.1, z: 12};
@@ -155,7 +154,20 @@ class APIConnectionScene extends Scene {
         this.updateBackground();
 
         this.prepareObject(this.asphalt, viewProjectionMatrix);
-        
+        this.renderObstacles(viewProjectionMatrix, deltaTime);
+        this.renderAgents(viewProjectionMatrix, deltaTime);
+
+        // Update the scene after the elapsed duration
+        if (this.elapsed >= this.settings.updateDelay) {
+            this.elapsed = 0;
+            await update(this, 'cube');
+        } else {
+            this.elapsed += deltaTime;
+        }
+
+        return 0;
+    }
+
     /*
      * Moves the background picture sideways when the camera turns.
      * One full turn of the camera moves the picture by its full width,
@@ -170,20 +182,6 @@ class APIConnectionScene extends Scene {
         const pictureWidth = background.clientHeight * BACKGROUND_RATIO;
         const offset = (this.camera.azimuth / (2 * Math.PI)) * pictureWidth;
         background.style.backgroundPositionX = `${offset}px`;
-    }
-
-        this.renderObstacles(viewProjectionMatrix, deltaTime);
-        this.renderAgents(viewProjectionMatrix, deltaTime);
-
-        // Update the scene after the elapsed duration
-        if (this.elapsed >= this.settings.updateDelay) {
-            this.elapsed = 0;
-            await update(this, 'cube');
-        } else {
-            this.elapsed += deltaTime;
-        }
-
-        return 0;
     }
 
     renderObstacles(
