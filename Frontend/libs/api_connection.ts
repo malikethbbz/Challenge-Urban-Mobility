@@ -8,7 +8,7 @@
 
 'use strict';
 
-import { randomColor, type Color } from '../libs/color.ts';
+import { type Color } from '../libs/color.ts';
 import { Object3DProgram } from './object3d_multi_shader';
 import { Scene } from '../libs/scene_multi_shader.js';
 
@@ -23,6 +23,23 @@ export const trafficLights: Object3DProgram[] = [];
 // Colors of the traffic lights
 const GREEN_LIGHT: Color = [0.1, 0.9, 0.2, 1];
 const RED_LIGHT: Color = [0.95, 0.1, 0.1, 1];
+
+// One neon color per destination. Each car uses the color of the place it is going.
+// (No pure red or green, so cars are not confused with traffic lights.)
+const DESTINATION_COLORS: Color[] = [
+    [0.0, 0.9, 1.0, 1],    // cyan
+    [1.0, 0.2, 0.8, 1],    // magenta
+    [1.0, 0.85, 0.1, 1],   // yellow
+    [1.0, 0.5, 0.1, 1],    // orange
+    [0.6, 0.3, 1.0, 1],    // violet
+    [0.7, 0.85, 1.0, 1],   // pale blue
+];
+
+export const destinations: Object3DProgram[] = [];
+
+function destinationColor(index: number): Color {
+    return DESTINATION_COLORS[index % DESTINATION_COLORS.length];
+}
 
 // Define the data object to send to the server
 const initData = {
@@ -82,7 +99,7 @@ export async function getAgents(
             if (agents.length == 0) {
                 // Create new agents and add them to the agents array
                 for (const agent of result.positions) {
-                    const newAgent = scene.duplicateObject(name + agent.id, name, randomColor());
+                    const newAgent = scene.duplicateObject(name + agent.id, name, destinationColor(agent.destination));
                     newAgent.transforms.s = {x: 0.6, y: 0.6, z: 0.6};
                     newAgent.id = agent.id;
                     newAgent.setPosition(agent.x, agent.y, agent.z);
@@ -105,7 +122,7 @@ export async function getAgents(
                         current_agent.setPosition(agent.x, agent.y, agent.z);
                     } else {
                         // It's a new car that was just spawned, create it
-                        const newAgent = scene.duplicateObject(name + agent.id, name, randomColor());
+                        const newAgent = scene.duplicateObject(name + agent.id, name, destinationColor(agent.destination));
                         newAgent.transforms.s = {x: 0.6, y: 0.6, z: 0.6};
                         newAgent.id = agent.id;
                         newAgent.setPosition(agent.x, agent.y, agent.z);
@@ -115,6 +132,14 @@ export async function getAgents(
 
                     //console.log("OLD: ", current_agent.oldPosArray,
                     //            " NEW: ", current_agent.posArray);
+                }
+            }
+
+            // Remove the cars that reached their destination (the server no longer sends them)
+            const ids = result.positions.map((agent: { id: string }) => agent.id);
+            for (let i = agents.length - 1; i >= 0; i--) {
+                if (!ids.includes(agents[i].id)) {
+                    agents.splice(i, 1);
                 }
             }
         }
@@ -216,6 +241,36 @@ export async function getTrafficLights(
                 } else {
                     current_light.color = color;
                 }
+            }
+        }
+
+    } catch (error) {
+        console.log(error);
+    }
+}
+
+/*
+ * Retrieves the destinations from the agent server and creates
+ * a flat colored tile on each one.
+ */
+export async function getDestinations(
+    scene: Scene,
+    name: string,
+) {
+    try {
+        let response = await fetch(agent_server_uri + "getDestinations");
+
+        if (response.ok) {
+            let result = await response.json();
+
+            for (const destination of result.positions) {
+                const tile = scene.duplicateObject(name + 'destination' + destination.id, name,
+                                                   destinationColor(Number(destination.id)));
+                tile.id = destination.id;
+                // Thin tile lying on the floor
+                tile.transforms.s = {x: 0.8, y: 0.1, z: 0.8};
+                tile.setPosition(destination.x, 0.55, destination.z);
+                destinations.push(tile);
             }
         }
 

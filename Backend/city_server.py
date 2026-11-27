@@ -74,7 +74,14 @@ def getAgents():
             # print(f"AGENTS: {agents}")
 
             agentPositions = [
-                {"id": str(a.unique_id), "x": coordinate[0], "y": 0.8, "z": coordinate[1]}
+                {
+                    "id": str(a.unique_id),
+                    "x": coordinate[0],
+                    "y": 0.8,
+                    "z": coordinate[1],
+                    # Number of the destination, so the car can use its color
+                    "destination": cityModel.destinations.index(a.destination),
+                }
                 for (coordinate, a) in agents
             ]
             # print(f"AGENT POSITIONS: {agentPositions}")
@@ -144,6 +151,25 @@ def getTrafficLights():
         except Exception as e:
             print(e)
             return jsonify({"message": "Error with traffic light positions"}), 500
+
+
+# This route will be used to get the positions of the destinations
+@app.route("/getDestinations", methods=["GET"])
+@cross_origin()
+def getDestinations():
+    global cityModel
+
+    if request.method == "GET":
+        try:
+            destinationPositions = [
+                {"id": str(i), "x": cell.coordinate[0], "y": 1, "z": cell.coordinate[1]}
+                for i, cell in enumerate(cityModel.destinations)
+            ]
+
+            return jsonify({"positions": destinationPositions})
+        except Exception as e:
+            print(e)
+            return jsonify({"message": "Error with destination positions"}), 500
 
 
 # This route will be used to update the model

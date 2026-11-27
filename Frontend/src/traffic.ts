@@ -24,7 +24,8 @@ import { Camera3D } from '../libs/camera3d.ts';
 import { cubeFaceColors } from '../libs/shapes.ts';
 
 // Functions and arrays for the communication with the API
-import { agents, obstacles, trafficLights, getTrafficLights, initAgentsModel,
+import { agents, obstacles, trafficLights, getTrafficLights,
+         destinations, getDestinations, initAgentsModel,
          update, getAgents, getObstacles } from '../libs/api_connection.js';
 
 // Define the shader code, using GLSL 3.00
@@ -36,13 +37,13 @@ const CITY_SIZE = 15;
 // Coordinate of the center of the city
 const CITY_CENTER = (CITY_SIZE - 1) / 2;
 
-// Width divided by height of public/city_background.jpg (2400 x 2000)
-const BACKGROUND_RATIO = 2400 / 2000;
+// Width divided by height of public/city_background.jpg (2398 x 2000)
+const BACKGROUND_RATIO = 2398 / 2000;
 // Height of the background compared to the window (same as background-size in the CSS)
 const BACKGROUND_HEIGHT = 1.6;
 // Vertical position of the picture (in %) when the camera looks from the side.
-// Chosen so the street level of the photo lines up with the city.
-const BACKGROUND_SIDE_VIEW = 25;
+// 50 = the middle of the picture (this one has no street level to line up).
+const BACKGROUND_SIDE_VIEW = 50;
 // How much the camera turns for each pixel the mouse moves
 const MOUSE_SENSITIVITY = 0.25;
 
@@ -171,6 +172,7 @@ class APIConnectionScene extends Scene {
         this.renderObstacles(viewProjectionMatrix, deltaTime);
         this.renderAgents(viewProjectionMatrix, deltaTime);
         this.renderTrafficLights(viewProjectionMatrix);
+        this.renderDestinations(viewProjectionMatrix);
 
         // Update the scene after the elapsed duration
         if (this.elapsed >= this.settings.updateDelay) {
@@ -252,6 +254,12 @@ class APIConnectionScene extends Scene {
 
     }
 
+    renderDestinations(viewProjectionMatrix: Mat4): void {
+        for (const object of destinations) {
+            this.prepareObject(object, viewProjectionMatrix);
+        }
+    }
+
     renderTrafficLights(viewProjectionMatrix: Mat4): void {
         for (const object of trafficLights) {
             this.prepareObject(object, viewProjectionMatrix);
@@ -301,6 +309,7 @@ async function main(): Promise<number> {
     await getAgents(scene, 'cube');
     await getObstacles(scene, 'cube');
     await getTrafficLights(scene, 'cube');
+    await getDestinations(scene, 'cube');
 
     scene.setupUI();
     scene.draw(0);
