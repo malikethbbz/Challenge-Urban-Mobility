@@ -57,8 +57,35 @@ class CityModel(Model):
                     elif col == "D":
                         agent = Destination(self, cell)
 
+        # Cars start at the four corners of the map
+        self.spawn_points = [
+            (0, 0),
+            (self.width - 1, 0),
+            (0, self.height - 1),
+            (self.width - 1, self.height - 1),
+        ]
+        self.spawn_cars()
+
         self.running = True
+
+    def spawn_cars(self):
+        """Adds a car on every free spawn point. Returns how many were added."""
+        added = 0
+        for point in self.spawn_points:
+            cell = self.grid[point]
+            if not any(isinstance(agent, Car) for agent in cell.agents):
+                Car(self, cell)
+                added += 1
+        return added
 
     def step(self):
         """Advance the model by one step."""
         self.agents.shuffle_do("step")
+
+        # Every 10 steps new cars are added
+        if self.steps % 10 == 0:
+            added = self.spawn_cars()
+            # If no car could be added, the simulation ends
+            if added == 0:
+                self.running = False
+                print(f"Simulation stopped at step {self.steps}")
