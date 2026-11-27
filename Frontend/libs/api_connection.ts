@@ -8,7 +8,7 @@
 
 'use strict';
 
-import { randomColor } from '../libs/color.ts';
+import { randomColor, type Color } from '../libs/color.ts';
 import { Object3DProgram } from './object3d_multi_shader';
 import { Scene } from '../libs/scene_multi_shader.js';
 
@@ -18,6 +18,11 @@ const agent_server_uri = "http://localhost:8585/";
 // Initialize arrays to store agents and obstacles
 export const agents: Object3DProgram[] = [];
 export const obstacles: Object3DProgram[] = [];
+export const trafficLights: Object3DProgram[] = [];
+
+// Colors of the traffic lights
+const GREEN_LIGHT: Color = [0.1, 0.9, 0.2, 1];
+const RED_LIGHT: Color = [0.95, 0.1, 0.1, 1];
 
 // Define the data object to send to the server
 const initData = {
@@ -98,9 +103,8 @@ export async function getAgents(
                         // Update the agent's position
                         current_agent.oldPosArray = current_agent.posArray;
                         current_agent.setPosition(agent.x, agent.y, agent.z);
-                    }
-                        else {
-                        // new car that was just spawned, create it
+                    } else {
+                        // It's a new car that was just spawned, create it
                         const newAgent = scene.duplicateObject(name + agent.id, name, randomColor());
                         newAgent.transforms.s = {x: 0.6, y: 0.6, z: 0.6};
                         newAgent.id = agent.id;
@@ -141,9 +145,9 @@ export async function getObstacles(
             for (const obstacle of result.positions) {
                 const newObstacle = scene.duplicateObject(name + obstacle.id, name, [0.5, 0.5, 0.5, 1]);
                 newObstacle.id = obstacle.id;
-                // so the buildings look separate
+                // Thinner and taller than a cell, so the buildings look separate
                 newObstacle.transforms.s = {x: 0.8, y: 1.5, z: 0.8};
-                // bottom stays on the floor
+                // Raise it so the bottom stays on the floor
                 newObstacle.setPosition(obstacle.x, 1.25, obstacle.z);
                 obstacles.push(newObstacle);
             }
@@ -172,12 +176,50 @@ export async function update(
         if (response.ok) {
             // Retrieve the updated agent positions
             await getAgents(scene, name);
+            await getTrafficLights(scene, name);
             // Log a message indicating that the agents have been updated
             //console.log("Updated agents");
         }
 
     } catch (error) {
         // Log any errors that occur during the request
+        console.log(error);
+    }
+}
+
+/*
+ * Retrieves the traffic lights from the agent server.
+ * The first time it creates them; after that it only updates their color.
+ */
+export async function getTrafficLights(
+    scene: Scene,
+    name: string,
+) {
+    try {
+        let response = await fetch(agent_server_uri + "getTrafficLights");
+
+        if (response.ok) {
+            let result = await response.json();
+
+            for (const light of result.positions) {
+                // state true = green, false = red
+                const color: Color = light.state ? GREEN_LIGHT : RED_LIGHT;
+                const current_light = trafficLights.find((object3d) => object3d.id == light.id);
+
+                if (current_light == undefined) {
+                    const newLight = scene.duplicateObject(name + light.id, name, color);
+                    newLight.id = light.id;
+                    // Small cube hanging above the road, so the cars can pass under it
+                    newLight.transforms.s = {x: 0.35, y: 0.35, z: 0.35};
+                    newLight.setPosition(light.x, 1.6, light.z);
+                    trafficLights.push(newLight);
+                } else {
+                    current_light.color = color;
+                }
+            }
+        }
+
+    } catch (error) {
         console.log(error);
     }
 }

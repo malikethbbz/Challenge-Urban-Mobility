@@ -24,12 +24,17 @@ import { Camera3D } from '../libs/camera3d.ts';
 import { cubeFaceColors } from '../libs/shapes.ts';
 
 // Functions and arrays for the communication with the API
-import { agents, obstacles, initAgentsModel,
+import { agents, obstacles, trafficLights, getTrafficLights, initAgentsModel,
          update, getAgents, getObstacles } from '../libs/api_connection.js';
 
 // Define the shader code, using GLSL 3.00
 import vsBasicGLSL from '../assets/shaders/vs_basic.glsl?raw';
 import fsBasicGLSL from '../assets/shaders/fs_basic.glsl?raw';
+
+// Number of cells on each side of the city map (intersection_city.txt is 15 x 15)
+const CITY_SIZE = 15;
+// Coordinate of the center of the city
+const CITY_CENTER = (CITY_SIZE - 1) / 2;
 
 // Width divided by height of public/city_background.jpg (2400 x 2000)
 const BACKGROUND_RATIO = 2400 / 2000;
@@ -72,7 +77,7 @@ class APIConnectionScene extends Scene {
             4,              // Azimut
             0.8,              // Elevation
             [0, 0, 10],
-            [5.5, 0, 5.5]); // Look at the center of the 12x12 city
+            [CITY_CENTER, 0, CITY_CENTER]); // Look at the center of the city
         // Make the camera respond to keyboard events
         this.camera.setupControls();
         // Also let the mouse move the camera
@@ -83,8 +88,8 @@ class APIConnectionScene extends Scene {
 
         // Dark floor under the city, so the streets look like asphalt
         this.asphalt = this.duplicateObject('asphalt', 'cube', [0.25, 0.25, 0.27, 1]);
-        this.asphalt.setPosition(5.5, 0.45, 5.5);
-        this.asphalt.transforms.s = {x: 12, y: 0.1, z: 12};
+        this.asphalt.setPosition(CITY_CENTER, 0.45, CITY_CENTER);
+        this.asphalt.transforms.s = {x: CITY_SIZE, y: 0.1, z: CITY_SIZE};
     }
 
     prepareObject(object: Object3DProgram, viewProjectionMatrix: Mat4): void {
@@ -165,6 +170,7 @@ class APIConnectionScene extends Scene {
         this.prepareObject(this.asphalt, viewProjectionMatrix);
         this.renderObstacles(viewProjectionMatrix, deltaTime);
         this.renderAgents(viewProjectionMatrix, deltaTime);
+        this.renderTrafficLights(viewProjectionMatrix);
 
         // Update the scene after the elapsed duration
         if (this.elapsed >= this.settings.updateDelay) {
@@ -246,6 +252,12 @@ class APIConnectionScene extends Scene {
 
     }
 
+    renderTrafficLights(viewProjectionMatrix: Mat4): void {
+        for (const object of trafficLights) {
+            this.prepareObject(object, viewProjectionMatrix);
+        }
+    }
+
     renderAgents(
         viewProjectionMatrix: Mat4,
         deltaTime: number
@@ -288,6 +300,7 @@ async function main(): Promise<number> {
     // Get the agents and obstacles
     await getAgents(scene, 'cube');
     await getObstacles(scene, 'cube');
+    await getTrafficLights(scene, 'cube');
 
     scene.setupUI();
     scene.draw(0);

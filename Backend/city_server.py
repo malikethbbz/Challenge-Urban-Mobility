@@ -121,6 +121,31 @@ def getObstacles():
             return jsonify({"message": "Error with obstacle positions"}), 500
 
 
+# This route will be used to get the positions and colors of the traffic lights
+@app.route("/getTrafficLights", methods=["GET"])
+@cross_origin()
+def getTrafficLights():
+    global cityModel
+
+    if request.method == "GET":
+        try:
+            lightPositions = [
+                {
+                    "id": str(light.unique_id),
+                    "x": light.cell.coordinate[0],
+                    "y": 1,
+                    "z": light.cell.coordinate[1],
+                    "state": light.state,
+                }
+                for light in cityModel.traffic_lights
+            ]
+
+            return jsonify({"positions": lightPositions})
+        except Exception as e:
+            print(e)
+            return jsonify({"message": "Error with traffic light positions"}), 500
+
+
 # This route will be used to update the model
 @app.route("/update", methods=["GET"])
 @cross_origin()
