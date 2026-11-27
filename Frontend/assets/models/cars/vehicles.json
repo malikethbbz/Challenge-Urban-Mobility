@@ -1,0 +1,172 @@
+{
+    "car_voltaro": {
+        "name": "Voltaro",
+        "role": "civilian",
+        "wheel": "wheel_standard",
+        "repaint_body": true,
+        "wheel_x": [
+            0.27,
+            -0.27
+        ],
+        "wheel_side": 0.19,
+        "wheel_radius": 0.085,
+        "wheels": [
+            [
+                0.27,
+                0.085,
+                0.19
+            ],
+            [
+                0.27,
+                0.085,
+                -0.19
+            ],
+            [
+                -0.27,
+                0.085,
+                0.19
+            ],
+            [
+                -0.27,
+                0.085,
+                -0.19
+            ]
+        ]
+    },
+    "car_metro_cab": {
+        "name": "Metro Cab",
+        "role": "civilian",
+        "wheel": "wheel_standard",
+        "repaint_body": false,
+        "wheel_x": [
+            0.28,
+            -0.28
+        ],
+        "wheel_side": 0.19,
+        "wheel_radius": 0.085,
+        "wheels": [
+            [
+                0.28,
+                0.085,
+                0.19
+            ],
+            [
+                0.28,
+                0.085,
+                -0.19
+            ],
+            [
+                -0.28,
+                0.085,
+                0.19
+            ],
+            [
+                -0.28,
+                0.085,
+                -0.19
+            ]
+        ]
+    },
+    "car_rapier": {
+        "name": "Rapier",
+        "role": "fleeing",
+        "wheel": "wheel_standard",
+        "repaint_body": false,
+        "wheel_x": [
+            0.28,
+            -0.27
+        ],
+        "wheel_side": 0.19,
+        "wheel_radius": 0.085,
+        "wheels": [
+            [
+                0.28,
+                0.085,
+                0.19
+            ],
+            [
+                0.28,
+                0.085,
+                -0.19
+            ],
+            [
+                -0.27,
+                0.085,
+                0.19
+            ],
+            [
+                -0.27,
+                0.085,
+                -0.19
+            ]
+        ]
+    },
+    "car_vanguard": {
+        "name": "Vanguard",
+        "role": "police",
+        "wheel": "wheel_standard",
+        "repaint_body": false,
+        "wheel_x": [
+            0.28,
+            -0.28
+        ],
+        "wheel_side": 0.19,
+        "wheel_radius": 0.085,
+        "wheels": [
+            [
+                0.28,
+                0.085,
+                0.19
+            ],
+            [
+                0.28,
+                0.085,
+                -0.19
+            ],
+            [
+                -0.28,
+                0.085,
+                0.19
+            ],
+            [
+                -0.28,
+                0.085,
+                -0.19
+            ]
+        ]
+    },
+    "car_lifeline": {
+        "name": "Lifeline",
+        "role": "ambulance",
+        "wheel": "wheel_large",
+        "repaint_body": false,
+        "wheel_x": [
+            0.31,
+            -0.28
+        ],
+        "wheel_side": 0.195,
+        "wheel_radius": 0.1,
+        "wheels": [
+            [
+                0.31,
+                0.1,
+                0.195
+            ],
+            [
+                0.31,
+                0.1,
+                -0.195
+            ],
+            [
+                -0.28,
+                0.1,
+                0.195
+            ],
+            [
+                -0.28,
+                0.1,
+                -0.195
+            ]
+        ]
+    }
+}
