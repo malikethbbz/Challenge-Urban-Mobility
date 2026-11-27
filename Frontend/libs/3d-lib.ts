@@ -25,9 +25,8 @@ export class V3 {
         return v;
     }
 
-    // TODO: Complete the following methods
 
-        static length(v: Vec3): number {
+    static length(v: Vec3): number {
         return Math.sqrt(v[X] * v[X] + v[Y] * v[Y] + v[Z] * v[Z]);
     }
 
@@ -60,26 +59,27 @@ export class V3 {
     // Add two vectors
     static add(u: Vec3, v: Vec3, dest?: Vec3): Vec3 {
         dest = dest || new Float32Array(3);
-        // add:
         dest[X] = u[X] + v[X];
         dest[Y] = u[Y] + v[Y];
         dest[Z] = u[Z] + v[Z];
-        // subtract: same thing but with  -
-        // scale:    dest[X] = u[X] * s;  (and Y, Z)
         return dest;
     }
 
     // Subtract two vectors
     static subtract(u: Vec3, v: Vec3, dest?: Vec3): Vec3 {
         dest = dest || new Float32Array(3);
-
+        dest[X] = u[X] - v[X];
+        dest[Y] = u[Y] - v[Y];
+        dest[Z] = u[Z] - v[Z];
         return dest;
     }
 
     // Multiply a vector by a scalar value
     static scale(u: Vec3, s: number, dest?: Vec3): Vec3 {
         dest = dest || new Float32Array(3);
-
+        dest[X] = u[X] * s;
+        dest[Y] = u[Y] * s;
+        dest[Z] = u[Z] * s;
         return dest;
     }
 }
@@ -562,7 +562,7 @@ export class M4 {
         zAxis = zAxis || V3.create(0, 0, 1);
 
         V3.normalize(
-            V3.subtract(eye, target, zAxis), zAxis);
+        V3.subtract(eye, target, zAxis), zAxis);
         V3.normalize(V3.cross(up, zAxis, xAxis), xAxis);
         V3.normalize(V3.cross(zAxis, xAxis, yAxis), yAxis);
 
