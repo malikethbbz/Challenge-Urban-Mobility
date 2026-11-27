@@ -28,8 +28,8 @@ import { agents, obstacles, initAgentsModel,
          update, getAgents, getObstacles } from '../libs/api_connection.js';
 
 // Define the shader code, using GLSL 3.00
-import vsColorGLSL from '../assets/shaders/vs_color.glsl?raw';
-import fsColorGLSL from '../assets/shaders/fs_color.glsl?raw';
+import vsBasicGLSL from '../assets/shaders/vs_basic.glsl?raw';
+import fsBasicGLSL from '../assets/shaders/fs_basic.glsl?raw';
 
 class APIConnectionScene extends Scene {
 
@@ -51,7 +51,7 @@ class APIConnectionScene extends Scene {
 
     constructor(gl: WebGL2RenderingContext) {
         super(gl, {
-            color: {vs: vsColorGLSL, fs: fsColorGLSL},
+            basic: {vs: vsBasicGLSL, fs: fsBasicGLSL},
         });
 
         // Configure the camera for this scene
@@ -68,7 +68,7 @@ class APIConnectionScene extends Scene {
         this.camera.setupControls();
 
         // Create a base cube object to be replicated in the scene
-        this.object = this.addObject('cube', 'color', cubeFaceColors(0.5), randomColor());
+        this.object = this.addObject('cube', 'basic', cubeFaceColors(0.5), randomColor());
     }
 
     prepareObject(object: Object3DProgram, viewProjectionMatrix: Mat4): void {
