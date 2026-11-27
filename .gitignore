@@ -1,0 +1,10 @@
+# Python
+.agents/
+__pycache__/
+
+# Node
+node_modules/
+
+# Editor / OS
+.vscode/
+.DS_Store
