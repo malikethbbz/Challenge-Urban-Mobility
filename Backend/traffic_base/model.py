@@ -24,7 +24,7 @@ class CityModel(Model):
         self.traffic_lights = []
 
         # Load the map file. The map file is a text file where each character represents an agent.
-        with open("city_files/test_city.txt") as baseFile:
+        with open("city_files/intersection_city.txt") as baseFile:
             lines = baseFile.readlines()
             self.width = len(lines[0].strip())
             self.height = len(lines)
@@ -57,6 +57,11 @@ class CityModel(Model):
                     elif col == "D":
                         agent = Destination(self, cell)
 
+        # The map has no arrow under a traffic light, so each light gets a Road
+        # with the same direction as the road that leads into it
+        for light in self.traffic_lights:
+            Road(self, light.cell, self.find_incoming_direction(light.cell))
+
         # Cars start at the four corners of the map
         self.spawn_points = [
             (0, 0),
@@ -67,6 +72,19 @@ class CityModel(Model):
         self.spawn_cars()
 
         self.running = True
+
+    def find_incoming_direction(self, cell):
+        """Returns the direction of the neighbor road that points into this cell."""
+        x, y = cell.coordinate
+        for direction, (dx, dy) in DIRECTIONS.items():
+            # The neighbor that would arrive here by moving in 'direction'
+            nx, ny = x - dx, y - dy
+            if nx < 0 or nx >= self.width or ny < 0 or ny >= self.height:
+                continue
+            for agent in self.grid[(nx, ny)].agents:
+                if isinstance(agent, Road) and agent.direction == direction:
+                    return direction
+        return "Left"
 
     def spawn_cars(self):
         """Adds a car on every free spawn point. Returns how many were added."""
