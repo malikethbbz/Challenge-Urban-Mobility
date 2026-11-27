@@ -31,10 +31,13 @@ import { agents, obstacles, initAgentsModel,
 import vsBasicGLSL from '../assets/shaders/vs_basic.glsl?raw';
 import fsBasicGLSL from '../assets/shaders/fs_basic.glsl?raw';
 
-// Width divided by height of public/city_background.jpg (2960 x 720)
-const BACKGROUND_RATIO = 2960 / 720;
+// Width divided by height of public/city_background.jpg (2400 x 2000)
+const BACKGROUND_RATIO = 2400 / 2000;
 // Height of the background compared to the window (same as background-size in the CSS)
 const BACKGROUND_HEIGHT = 1.6;
+// Vertical position of the picture (in %) when the camera looks from the side.
+// Chosen so the street level of the photo lines up with the city.
+const BACKGROUND_SIDE_VIEW = 25;
 // How much the camera turns for each pixel the mouse moves
 const MOUSE_SENSITIVITY = 0.25;
 
@@ -190,9 +193,15 @@ class APIConnectionScene extends Scene {
         background.style.backgroundPositionX = `${offset}px`;
 
         // Looking from below shows the top of the picture (0%),
-        // looking from above shows the bottom of the picture (100%)
+        // from the side shows BACKGROUND_SIDE_VIEW,
+        // and from above shows the bottom of the picture (100%)
         const tilt = this.camera.elevation / this.camera.maxElevation;  // -1 to 1
-        const percent = 50 + 50 * tilt;
+        let percent;
+        if (tilt < 0) {
+            percent = BACKGROUND_SIDE_VIEW + BACKGROUND_SIDE_VIEW * tilt;
+        } else {
+            percent = BACKGROUND_SIDE_VIEW + (100 - BACKGROUND_SIDE_VIEW) * tilt;
+        }
         background.style.backgroundPositionY = `${percent}%`;
     }
 
