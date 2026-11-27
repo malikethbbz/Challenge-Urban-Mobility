@@ -1,5 +1,13 @@
 from mesa.discrete_space import CellAgent, FixedAgent
 
+# how much x and y are supposed to change when moving depending on each road direction
+DIRECTIONS = {
+    "Up": (0, 1),
+    "Down": (0, -1),
+    "Left": (-1, 0),
+    "Right": (1, 0),
+}
+
 class Car(CellAgent):
     """
     Agent that moves randomly.
@@ -14,11 +22,45 @@ class Car(CellAgent):
         super().__init__(model)
         self.cell = cell
 
+    def get_road(self, cell):
+        """Returns the Road agent in a cell, or None if there is no road."""
+        for agent in cell.agents:
+            if isinstance(agent, Road):
+                return agent
+        return None
+
+    def has_car(self, cell):
+        """Checks if there is already a car in a cell."""
+        for agent in cell.agents:
+            if isinstance(agent, Car):
+                return True
+        return False
+
     def step(self):
-        """ 
-        Determines the new direction it will take, and then moves
         """
-        pass
+        Moves one cell in the direction of the road it is on.
+        If the next cell has a car, it waits.
+        """
+        road = self.get_road(self.cell)
+        if road is None:
+            return
+
+        dx, dy = DIRECTIONS[road.direction]
+        x, y = self.cell.coordinate
+        next_x = x + dx
+        next_y = y + dy
+
+        # Don't leave the grid
+        if next_x < 0 or next_x >= self.model.width:
+            return
+        if next_y < 0 or next_y >= self.model.height:
+            return
+
+        next_cell = self.model.grid[(next_x, next_y)]
+
+        # oNly move to a road, and only if it is free
+        if self.get_road(next_cell) is not None and not self.has_car(next_cell):
+            self.cell = next_cell
 
 class Traffic_Light(FixedAgent):
     """
