@@ -57,13 +57,13 @@ class APIConnectionScene extends Scene {
         // Configure the camera for this scene
         this.camera = new Camera3D(
             0,              // ID
-            10,             // Distance to target
+            25,             // Distance to target
             4,              // Azimut
             0.8,              // Elevation
             [0, 0, 10],
-            [0, 0, 0]);
+            [6, 0, 6]);
         // Place the camera in a different position, where it can view the scene
-        this.camera.panOffset = [0, 8, 0];
+        //this.camera.panOffset = [0, 8, 0];
         // Make the camera respond to keyboard events
         this.camera.setupControls();
 

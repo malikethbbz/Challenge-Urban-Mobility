@@ -98,6 +98,14 @@ export async function getAgents(
                         current_agent.oldPosArray = current_agent.posArray;
                         current_agent.setPosition(agent.x, agent.y, agent.z);
                     }
+                        else {
+                        // new car that was just spawned, create it
+                        const newAgent = scene.duplicateObject(name + agent.id, name, randomColor());
+                        newAgent.id = agent.id;
+                        newAgent.setPosition(agent.x, agent.y, agent.z);
+                        newAgent['oldPosArray'] = newAgent.posArray;
+                        agents.push(newAgent);
+                    }
 
                     //console.log("OLD: ", current_agent.oldPosArray,
                     //            " NEW: ", current_agent.posArray);
@@ -129,7 +137,7 @@ export async function getObstacles(
 
             // Create new obstacles and add them to the obstacles array
             for (const obstacle of result.positions) {
-                const newObstacle = scene.duplicateObject(name + obstacle.id, name, randomColor());
+                const newObstacle = scene.duplicateObject(name + obstacle.id, name, [0.5, 0.5, 0.5, 1]);
                 newObstacle.id = obstacle.id;
                 newObstacle.setPosition(obstacle.x, obstacle.y, obstacle.z);
                 obstacles.push(newObstacle);
