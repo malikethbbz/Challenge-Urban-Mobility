@@ -16,7 +16,7 @@ body {
     /* Taller than the window, so it can move up and down with the camera */
     background-size: auto 160%;
     background-repeat: repeat-x;
-    filter: blur(8px) brightness(0.9);
+    filter: blur(1px);
 }
 
 /* The canvas takes the whole window, on top of the background */

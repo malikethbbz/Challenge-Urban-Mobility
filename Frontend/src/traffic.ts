@@ -37,8 +37,8 @@ const CITY_SIZE = 15;
 // Coordinate of the center of the city
 const CITY_CENTER = (CITY_SIZE - 1) / 2;
 
-// Width divided by height of public/city_background.jpg (2398 x 2000)
-const BACKGROUND_RATIO = 2398 / 2000;
+// Width divided by height of public/city_background.jpg (3413 x 2000)
+const BACKGROUND_RATIO = 3413 / 2000;
 // Height of the background compared to the window (same as background-size in the CSS)
 const BACKGROUND_HEIGHT = 1.6;
 // Vertical position of the picture (in %) when the camera looks from the side.
